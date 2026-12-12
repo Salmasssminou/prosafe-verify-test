@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProSafe Certificate Verification</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 90%; }
+        h1 { color: #1a365d; font-size: 24px; margin-bottom: 5px; }
+        p { color: #4a5568; margin-top: 5px; }
+        .status { color: #38a169; font-weight: bold; margin-top: 20px; font-size: 20px; }
+        .error { color: #e53e3e; font-weight: bold; margin-top: 20px; }
+        .data-row { margin: 10px 0; text-align: left; background: #edf2f7; padding: 10px; border-radius: 6px; }
+        .data-label { font-weight: bold; color: #2d3748; font-size: 12px; text-transform: uppercase; }
+        .data-value { color: #1a202c; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>ProSafe Verification</h1>
+        <p>Certificate Authenticity Portal</p>
+        
+        <div id="result">
+            <p class="status" style="color: #4a5568;">Loading...</p>
+        </div>
+    </div>
+
+    <script>
+        // --- YOUR KEYS ---
+        const SUPABASE_URL = 'https://kbycnqpjnjwupmblorvq.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_Ro1x8nz68CzsXCS0rN-Vhw_d5LHSUrJ';
+
+        async function verifyCertificate() {
+            const resultEl = document.getElementById('result');
+            
+            const params = new URLSearchParams(window.location.search);
+            const certId = params.get('id');
+
+            if (!certId) {
+                resultEl.innerHTML = '<p class="error">No certificate ID provided in the URL.</p>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/certificates?id=eq.${certId}&select=*`, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    }
+                });
+                
+                const data = await response.json();
+
+                if (data.length === 0) {
+                    resultEl.innerHTML = '<p class="error">❌ Certificate Not Found or Invalid.</p>';
+                } else {
+                    const cert = data[0];
+                    resultEl.innerHTML = `
+                        <p class="status">✅ Verified by ProSafe</p>
+                        <div class="data-row">
+                            <div class="data-label">Name</div>
+                            <div class="data-value">${cert.recipient_name}</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Training Topic</div>
+                            <div class="data-value">${cert.training_topic}</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Issue Date</div>
+                            <div class="data-value">${cert.issue_date}</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultEl.innerHTML = '<p class="error">Connection Error. Please try again later.</p>';
+                console.error(error);
+            }
+        }
+
+        verifyCertificate();
+    </script>
+</body>
+</html>
